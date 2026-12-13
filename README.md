@@ -7,6 +7,23 @@ Update the **DSH web host** from its own web GUI: check the nightly feed, downlo
 
 English | [中文](README.zh-CN.md)
 
+If your DSH is a headless, always-on web Host — `dsh web --profile web`, one
+process, the Desktop app never started — this is the `dsh update` you do not
+have.
+
+## The setup this comes from
+
+One machine stays on and runs the **only** Host. The Desktop app is deliberately
+kept closed: it is a second Host, and two Hosts overwrite each other's session
+list. The browser window on the PC and the phone are therefore two views of the
+same Sessions on `127.0.0.1:7979`, with the phone coming in through
+`tailscale serve`.
+
+That setup is good at everything except updating itself. The updater ships
+inside the Desktop shell, so a web-only install stays on the version it was
+installed with — forever. This plugin puts the updater back where the Host
+actually lives: in the web GUI.
+
 ## Why this exists
 
 The Desktop app carries an electron-updater. A host started with `dsh web --profile web` does not: there is no `dsh update` command, and the updater that ships with the product only runs inside the Desktop shell. A web-only installation therefore stays on the version it was installed with, forever.
