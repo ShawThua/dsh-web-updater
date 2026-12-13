@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.6 — 2026-12-13
+
+Documentation only; `lib/` and `bin/` are unchanged.
+
+- README (English and Chinese): a new section, *The setup this comes from*, names
+  the situation the plugin exists for before the feature list — one always-on
+  web Host, the Desktop app deliberately kept closed (it is a second Host and
+  rewrites the session list), the same Sessions opened from a PC and a phone.
+  The duplicated paragraph between that section and *Why this exists* is gone.
+
 ## 0.1.5 — 2026-11-19
 
 Packaging and documentation only; no host or client code change.
