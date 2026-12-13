@@ -26,9 +26,9 @@ actually lives: in the web GUI.
 
 ## Why this exists
 
-The Desktop app carries an electron-updater. A host started with `dsh web --profile web` does not: there is no `dsh update` command, and the updater that ships with the product only runs inside the Desktop shell. A web-only installation therefore stays on the version it was installed with, forever.
+A host started with `dsh web --profile web` has no `dsh update`, and the updater that ships with the product only runs inside the Desktop shell — so the version you installed is the version you keep.
 
-This plugin moves the same job into the web GUI. Everything it needs already exists on disk — `resources/app-update.yml` names the feed, `app.asar/dsh/package.json` holds the installed version, and the Desktop updater's cache is a ready-made installer copy.
+The good news is that everything needed is already on disk: `resources/app-update.yml` names the feed, `app.asar/dsh/package.json` holds the installed version, and the Desktop updater's cache is a ready-made installer copy.
 
 ## What it does
 
