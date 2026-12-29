@@ -36,11 +36,13 @@ function Get-InstallDirProcesses {
 }
 
 function Stop-InstallDirProcesses {
-    # The 0.4 installer swaps the whole install directory with MoveFileExW.
-    # Child processes started from that directory (the Windows Job runners and
-    # the CUA helper, which waits out a 60 s grace period) keep executable
-    # mappings open after the Host is killed, so the rename fails with error 5.
-    # Give them a short chance to exit, then end the remaining processes.
+    # Defence in depth for the 0.4 directory-swap installer: child processes
+    # started from the install directory can outlive the Host and keep files
+    # there open (the Windows Job runners or the CUA shared helper, which waits
+    # out a grace period). Give them a short chance to exit, then end them.
+    # This deliberately does NOT claim to find an external app that reaches
+    # into the directory through its own links or handles; the maintenance
+    # lock in maintenance-lock.ps1 is the coordination point for such apps.
     [CmdletBinding()]
     param(
         [Parameter(Mandatory = $true)][string]$InstallDir,
@@ -55,10 +57,19 @@ function Stop-InstallDirProcesses {
     $killAfter = $started.AddSeconds($GraceSeconds)
     $deadline = $started.AddSeconds($TimeoutSeconds)
     $killTried = @{}
+    $announced = $false
+    $cleared = $false
 
     while ($true) {
         $left = @(Get-InstallDirProcesses -InstallDir $InstallDir -ExcludePid $ExcludePid)
-        if ($left.Count -eq 0) { return $true }
+        if ($left.Count -eq 0) {
+            if ($Log -and -not $cleared) { & $Log 'Install directory is free of leftover processes.' }
+            return $true
+        }
+        if ($Log -and -not $announced) {
+            & $Log ('Leftover processes to clear: ' + (($left | ForEach-Object { "$($_.Name) pid=$($_.ProcessId)" }) -join ', '))
+            $announced = $true
+        }
 
         $now = Get-Date
         if ($now -ge $killAfter) {
@@ -74,7 +85,12 @@ function Stop-InstallDirProcesses {
                 }
             }
         }
-        if ($now -ge $deadline) { return $false }
+        if ($now -ge $deadline) {
+            if ($Log) {
+                & $Log ('Install directory still has leftover processes: ' + (($left | ForEach-Object { "$($_.Name) pid=$($_.ProcessId)" }) -join ', '))
+            }
+            return $false
+        }
         Start-Sleep -Milliseconds 300
     }
 }

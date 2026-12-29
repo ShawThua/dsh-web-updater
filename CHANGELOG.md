@@ -4,17 +4,32 @@
 
 Fix the install hand-off for DSH 0.4's directory-swap installer.
 
-- After stopping the old Host, the PowerShell script now ends any processes
-  still running from the install directory. DSH 0.4's CUA shared helper runs
-  with its working directory inside that folder and outlives the Host for up
-  to 60 seconds; the new installer's `MoveFileExW` rename then fails with
-  Windows error 5, so the installer exits with code 2 and the old version
-  stays in place. The script gives those helpers two seconds to exit, then
-  ends them before starting the installer.
+- After stopping the old Host, the PowerShell script still waits briefly for
+  child processes loaded from the install directory to exit and then ends any
+  that remain. This is defence in depth for helpers that can outlive the Host.
+  It is deliberately not a general handle scanner: a separate local app can
+  open a file inside the install directory through its own link or handle and
+  still make the installer's `MoveFileExW` rename fail with Windows error 5.
+  The script does not kill unrelated apps by executable name.
+- The script now takes a named maintenance mutex,
+  `Local\DshWebUpdater.Install`, before it stops the Host and holds it until
+  the script exits. Local watchdogs and launchers can try to acquire the same
+  mutex for zero milliseconds and defer while an update is in progress.
+  Windows releases the mutex if the updater crashes; a waiter handles an
+  abandoned mutex as acquired. This is the coordination contract, not the
+  old `install.started` handshake file (which can remain after a failure).
+  Acquisition is non-blocking: a second updater reports failure and asks for
+  a retry instead of queuing and reinstalling over a finished update.
+- The installer is bound to a Windows Job Object with `KILL_ON_JOB_CLOSE`.
+  If the updater process dies while the installer is running, Windows
+  terminates the installer and its children as it releases the mutex, so a
+  watchdog cannot revive the old Host in the middle of an orphaned install.
 - A version mismatch now includes the installer exit code, so a silent
   installer failure is visible in the update row.
-- Added a Windows regression test for the process sweep and the directory
-  rename; CI runs it on `windows-latest`.
+- The PowerShell sweep and installer hand-off log what they find. The Windows
+  regression covers the process sweep, a real directory rename, cross-process
+  mutex exclusion, release, recovery after the owner is killed, and job-object
+  termination of a bound child. CI runs it on `windows-latest`.
 
 ## 0.1.6 — 2026-12-13
 
@@ -101,5 +116,3 @@ First public release.
 - Verified on DSH 0.2.2-rc.3 on Windows 11: one real in-place upgrade
   (0.2.2-rc.1 → 0.2.2-rc.3) through the settings row, plus rehearsal runs of the
   stop → install → verify → restart path in an isolated host.
-
-

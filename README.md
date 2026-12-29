@@ -36,7 +36,7 @@ The good news is that everything needed is already on disk: `resources/app-updat
 - Puts a small dot on the collapsed sidebar toggle: blue = update available, amber = installing, red = last attempt failed.
 - Compares versions with release-candidate ordering (`0.2.2-rc.10` is newer than `0.2.2-rc.9`, `0.2.2` is newer than any `0.2.2-rc.N`).
 - Reuses the installer the Desktop updater already downloaded when its size and sha512 match; otherwise downloads it with progress over Server-Sent Events and verifies the digest.
-- Hands the install to a **detached PowerShell script**, because the host cannot replace its own executable. The script records the host's full command line first, stops the host, ends child helpers still running from the install directory (DSH 0.4's installer swaps that directory and fails if they linger), installs silently, checks the new `FileVersion`, and starts the host again by replaying the recorded command line.
+- Hands the install to a **detached PowerShell script**, because the host cannot replace its own executable. The script records the host's full command line and takes an install maintenance lock first, then stops the host, ends child helpers still running from the install directory, installs silently, checks the new `FileVersion`, and starts the host again by replaying the recorded command line. That sweep only sees processes whose executable is inside the install directory; it is not a system-wide handle scanner and never kills unrelated apps merely because they are named `electron.exe`.
 - Never strands you: if the install fails, the previous version is restarted and the failure is reported in the row on the next page load.
 
 ## Requirements
@@ -151,6 +151,14 @@ Two details make this work on a machine that is not the author's:
 - **`relaunch.json`** is written by the host half into `$DSH_HOME/storages/dsh-web-updater/` and records `process.execPath`, `process.argv.slice(1)`, the working directory, the port, and `env: { ELECTRON_RUN_AS_NODE: "1" }`. Replaying that is what restarts the host; no launcher script, no hard-coded install directory.
 - **Argument quoting happens in one place** (`lib/args.js`). `Start-Process -ArgumentList @(...)` joins its elements without quoting, so an install directory such as `D:\Program Files (x86)\DeepSeekHarness` used to arrive as two arguments and the script died before writing a log. The tests pin the pre-quoted string shape.
 
+### Working with a local watchdog or launcher
+
+DSH 0.4's installer renames the whole install directory. If another local app (for example a custom Electron window shell) still has a file inside that directory open, the rename fails with Windows error 5 and the installer exits with code 2. Such an app usually lives outside the install directory, so a process sweep by executable path cannot find it, and the updater should not guess process names and kill unrelated apps.
+
+Before stopping the Host, the updater acquires the named mutex `Local\DshWebUpdater.Install` without waiting and holds it until the entire install script exits. Windows releases it automatically if the script crashes. The installer is also bound to a Windows Job Object with `KILL_ON_JOB_CLOSE`, so if the updater dies, Windows terminates the installer and its children as it releases the mutex. A local watchdog or launcher can try to acquire the same mutex with a zero timeout at the start of each round: only proceed if it succeeds. If the lock is held, an update is in progress, so defer this round without reviving the old Host or writing a new `lastRestart`. Treat an abandoned mutex (its owner died) as acquired. Do not use `install.started` to decide whether an install is still running: it is the launch handshake marker and can remain after a failed attempt.
+
+Plain browser setups need no configuration. This is only an optional integration contract for a custom watchdog or launcher.
+
 ### HTTP API
 
 All routes are under `/dsh-update`, on the host's own web server. Routes marked *loopback* refuse every peer other than `127.0.0.1` / `::1`, so a remote browser can watch progress but cannot install anything.
@@ -200,7 +208,7 @@ Runtime state lives outside the package, in `$DSH_HOME/storages/dsh-web-updater/
 ## Development
 
 ```bash
-npm test      # 32 cases: version order, feed parsing, argument quoting, client copy
+npm test      # 33 cases: version order, feed parsing, argument quoting, client copy
 npm run check # node --check on every module
 ```
 

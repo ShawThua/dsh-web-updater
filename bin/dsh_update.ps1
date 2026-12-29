@@ -50,6 +50,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $PortalPort = 8444
 . (Join-Path $PSScriptRoot '..\lib\windows-processes.ps1')
+. (Join-Path $PSScriptRoot '..\lib\maintenance-lock.ps1')
 
 if (-not $PSBoundParameters.ContainsKey('CheckOnly')) { $CheckOnly = (-not $Install) -and (-not $RestartOnly) }
 
@@ -423,13 +424,33 @@ if ($WhatIfOnly) {
     exit 0
 }
 
+# Keep cooperating local helpers (watchdogs, launchers) from bringing the old
+# Host back while it is being replaced. Non-blocking: a second updater must not
+# queue and then reinstall over an update that finished during its wait.
+$maintenanceLease = $null
+try {
+    $maintenanceLease = Enter-DshUpdaterMaintenance -TimeoutMilliseconds 0
+} catch {
+    Write-Log "获取安装维护锁失败：$($_.Exception.Message)"
+    Write-Result $false 'install' 'could not create the installation maintenance lock'
+    exit 1
+}
+if (-not $maintenanceLease) {
+    Write-Log '另一个更新器或维护任务仍在运行；请稍后重试。未停止宿主，也未启动安装器。'
+    Write-Result $false 'install' 'another update or maintenance task is still active; retry shortly'
+    exit 1
+}
+Write-Log '已取得安装维护锁。'
+
 try {
     # 1) 停宿主
     $stopped = Stop-HostProcess
     if (-not $stopped) { throw '宿主端口未释放，安装可能失败（继续尝试）' }
-    # 新安装器会先整体改名旧目录再解压；宿主被杀后，它的 Job runner / CUA helper
-    # 可能还在 60 秒宽限期里运行，锁住安装目录的文件，导致改名报 error 5、安装器退出 2。
-    # 先把这些仍从安装目录启动的子进程等退/结束掉，再启动安装器。
+    # The 0.4 installer renames the whole install directory. Helpers started
+    # from that directory can outlive the Host (for example the CUA shared
+    # helper waits out a grace period), so give them a short chance to exit and
+    # then end what remains. This is a defence in depth: an external program
+    # opening a file in the directory is not a process this sweep can see.
     $sweepLog = { param($Message) Write-Log $Message }
     if (-not (Stop-InstallDirProcesses -InstallDir $InstallDir -Log $sweepLog)) {
         throw "安装目录仍被残留进程占用，未运行安装器：$InstallDir"
@@ -439,7 +460,19 @@ try {
     #    没拿到安装目录时不传 /D=，交给安装器自己的默认位置。
     if ($InstallDir) { $argList = @('/S', "/D=$InstallDir") } else { $argList = @('/S') }
     Write-Log "运行安装器：`"$InstallerPath`" $($argList -join ' ')"
+    # Tie the installer's lifetime to this process. If the updater is killed,
+    # Windows closes the job handle and terminates the installer and its
+    # children before the abandoned maintenance mutex can let a watchdog act.
+    $installerJob = New-DshUpdaterJobGuard
     $proc = Start-Process -FilePath $InstallerPath -ArgumentList $argList -PassThru -ErrorAction Stop
+    try {
+        $installerJob.AddProcess($proc.Id)
+    } catch {
+        Write-Log "无法把安装器绑定到更新器生命周期：$($_.Exception.Message)"
+        try { if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction Stop } } catch { }
+        try { [void]$proc.WaitForExit(5000) } catch { }
+        throw '无法保护安装器进程；已结束它，未继续安装。'
+    }
     $timeoutMs = 15 * 60 * 1000
     if (-not $proc.WaitForExit($timeoutMs)) {
         Write-Log '安装器 15 分钟未退出，强制结束'
