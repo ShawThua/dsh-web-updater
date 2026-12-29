@@ -208,7 +208,7 @@ Runtime state lives outside the package, in `$DSH_HOME/storages/dsh-web-updater/
 ## Development
 
 ```bash
-npm test      # 33 cases: version order, feed parsing, argument quoting, client copy
+npm test      # 37 cases: version order, feed parsing, argument quoting, client copy, DSH 0.4 entry URL, BOM JSON
 npm run check # node --check on every module
 ```
 

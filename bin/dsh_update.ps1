@@ -346,7 +346,9 @@ function Write-Result([bool]$Ok, [string]$Failure, [string]$Error) {
     try {
         $dir = Split-Path -Parent $ResultPath
         if ($dir -and -not (Test-Path $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
-        ($payload | ConvertTo-Json -Depth 4) | Set-Content -LiteralPath $ResultPath -Encoding UTF8
+        # JSON must be UTF-8 without a BOM; Windows PowerShell's -Encoding UTF8 adds one.
+        $json = ($payload | ConvertTo-Json -Depth 4) + [Environment]::NewLine
+        [System.IO.File]::WriteAllText($ResultPath, $json, [System.Text.UTF8Encoding]::new($false))
     } catch { Write-Log "写结果文件失败：$($_.Exception.Message)" }
 }
 

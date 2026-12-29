@@ -30,6 +30,15 @@ Fix the install hand-off for DSH 0.4's directory-swap installer.
   regression covers the process sweep, a real directory rename, cross-process
   mutex exclusion, release, recovery after the owner is killed, and job-object
   termination of a bound child. CI runs it on `windows-latest`.
+- DSH 0.4 compatibility: `/dsh-update/web-url` now obtains the launch-token
+  link through the public `webserver/entry-url` event when
+  `connection.authenticatedUrl` is absent, matching how 0.4 advertises entry
+  URLs. Older hosts keep the previous path. Verified on a real
+  0.3.0-rc.5 → 0.4.0-rc.2 update: installer exit 0, new Host serving 7979,
+  update status and local/phone link routes all working.
+- Install results are written as UTF-8 without a BOM (Windows PowerShell 5.1's
+  `-Encoding UTF8` had added one), and the reader also accepts older BOM
+  results, so the completed `last-install.json` appears in status.
 
 ## 0.1.6 — 2026-12-13
 

@@ -27,7 +27,7 @@
     "CHANGELOG.md"
   ],
   "scripts": {
-    "test": "node test/version.test.mjs && node test/feed.test.mjs && node test/args.test.mjs && node test/client.test.mjs",
+    "test": "node test/version.test.mjs && node test/feed.test.mjs && node test/args.test.mjs && node test/client.test.mjs && node test/web-url.test.mjs",
     "test:windows": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File test/windows-processes.test.ps1",
     "check": "node --check lib/index.js && node --check lib/client.js && node --check lib/args.js"
   },
@@ -65,4 +65,3 @@
     }
   }
 }
-
