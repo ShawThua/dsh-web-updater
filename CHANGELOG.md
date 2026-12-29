@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.7 — 2026-12-29
+
+Fix the install hand-off for DSH 0.4's directory-swap installer.
+
+- After stopping the old Host, the PowerShell script now ends any processes
+  still running from the install directory. DSH 0.4's CUA shared helper runs
+  with its working directory inside that folder and outlives the Host for up
+  to 60 seconds; the new installer's `MoveFileExW` rename then fails with
+  Windows error 5, so the installer exits with code 2 and the old version
+  stays in place. The script gives those helpers two seconds to exit, then
+  ends them before starting the installer.
+- A version mismatch now includes the installer exit code, so a silent
+  installer failure is visible in the update row.
+- Added a Windows regression test for the process sweep and the directory
+  rename; CI runs it on `windows-latest`.
+
 ## 0.1.6 — 2026-12-13
 
 Documentation only; `lib/` and `bin/` are unchanged.
@@ -85,6 +101,5 @@ First public release.
 - Verified on DSH 0.2.2-rc.3 on Windows 11: one real in-place upgrade
   (0.2.2-rc.1 → 0.2.2-rc.3) through the settings row, plus rehearsal runs of the
   stop → install → verify → restart path in an isolated host.
-
 
 

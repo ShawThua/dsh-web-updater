@@ -1,6 +1,6 @@
 {
   "name": "dsh-web-updater",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Check the DSH nightly update feed, download and sha512-verify the installer, and install it from the web GUI while restarting the web host afterwards.",
   "license": "MIT",
   "author": "ShawThua",
@@ -28,6 +28,7 @@
   ],
   "scripts": {
     "test": "node test/version.test.mjs && node test/feed.test.mjs && node test/args.test.mjs && node test/client.test.mjs",
+    "test:windows": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File test/windows-processes.test.ps1",
     "check": "node --check lib/index.js && node --check lib/client.js && node --check lib/args.js"
   },
   "keywords": [
@@ -64,5 +65,4 @@
     }
   }
 }
-
 

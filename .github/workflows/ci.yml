@@ -20,3 +20,11 @@ jobs:
         run: npm test
       - name: Syntax check
         run: npm run check
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer cleanup regression test
+        shell: powershell
+        run: npm run test:windows

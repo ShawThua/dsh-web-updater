@@ -49,6 +49,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $PortalPort = 8444
+. (Join-Path $PSScriptRoot '..\lib\windows-processes.ps1')
 
 if (-not $PSBoundParameters.ContainsKey('CheckOnly')) { $CheckOnly = (-not $Install) -and (-not $RestartOnly) }
 
@@ -426,6 +427,13 @@ try {
     # 1) 停宿主
     $stopped = Stop-HostProcess
     if (-not $stopped) { throw '宿主端口未释放，安装可能失败（继续尝试）' }
+    # 新安装器会先整体改名旧目录再解压；宿主被杀后，它的 Job runner / CUA helper
+    # 可能还在 60 秒宽限期里运行，锁住安装目录的文件，导致改名报 error 5、安装器退出 2。
+    # 先把这些仍从安装目录启动的子进程等退/结束掉，再启动安装器。
+    $sweepLog = { param($Message) Write-Log $Message }
+    if (-not (Stop-InstallDirProcesses -InstallDir $InstallDir -Log $sweepLog)) {
+        throw "安装目录仍被残留进程占用，未运行安装器：$InstallDir"
+    }
 
     # 2) 静默安装。/D= 必须是最后一个参数且不加引号（NSIS 规则）；
     #    没拿到安装目录时不传 /D=，交给安装器自己的默认位置。
@@ -448,7 +456,7 @@ try {
         throw "安装后找不到 $ExePath"
     }
     if ($ExpectedVersion -and ($actual -ne $ExpectedVersion)) {
-        $msg = "版本未变：$actual ≠ $ExpectedVersion"
+        $msg = "版本未变：$actual ≠ $ExpectedVersion（安装器退出码 $code）"
         Write-Log $msg
         Write-Result $false 'install' $msg
         # 仍然尝试把宿主拉起来，别让用户两头空

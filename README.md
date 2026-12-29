@@ -36,7 +36,7 @@ The good news is that everything needed is already on disk: `resources/app-updat
 - Puts a small dot on the collapsed sidebar toggle: blue = update available, amber = installing, red = last attempt failed.
 - Compares versions with release-candidate ordering (`0.2.2-rc.10` is newer than `0.2.2-rc.9`, `0.2.2` is newer than any `0.2.2-rc.N`).
 - Reuses the installer the Desktop updater already downloaded when its size and sha512 match; otherwise downloads it with progress over Server-Sent Events and verifies the digest.
-- Hands the install to a **detached PowerShell script**, because the host cannot replace its own executable. The script records the host's full command line first, stops the host, installs silently, checks the new `FileVersion`, and starts the host again by replaying the recorded command line.
+- Hands the install to a **detached PowerShell script**, because the host cannot replace its own executable. The script records the host's full command line first, stops the host, ends child helpers still running from the install directory (DSH 0.4's installer swaps that directory and fails if they linger), installs silently, checks the new `FileVersion`, and starts the host again by replaying the recorded command line.
 - Never strands you: if the install fails, the previous version is restarted and the failure is reported in the row on the next page load.
 
 ## Requirements
