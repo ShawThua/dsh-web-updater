@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.8 — 2026-12-30
+
+Documentation and packaging only; `lib/` and `bin/` are unchanged.
+
+- New suite overview, `docs/SETUP.md` and `docs/SETUP.zh-CN.md` (shipped in the
+  package): what the single-Host web setup is, which gap each of
+  dsh-web-updater, dsh-draft-persistence and dsh-reconnect-guard fills, how
+  they fit together around a Host restart, and how to install any subset.
+- README (English and Chinese): a new "single-Host web setup" section near the
+  top lists all three plugins and links the suite overview, so each package can
+  reach its siblings from npm or GitHub.
+
 ## 0.1.7 — 2026-12-29
 
 Fix the install hand-off for DSH 0.4's directory-swap installer.

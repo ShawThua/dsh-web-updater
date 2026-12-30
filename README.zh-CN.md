@@ -10,6 +10,16 @@
 如果你是「一台机器常开、只跑一个网页端宿主、桌面 App 从不开」的用法——
 `dsh web --profile web`，一个进程——那这个插件就是 DSH 缺的那条 `dsh update`。
 
+## 单宿主网页端方案
+
+本插件和另外两个插件都是为同一套用法写的——一台机器只跑一个常开的 DSH 网页端宿主（`dsh web --profile web`），PC 浏览器和手机共用同一批会话。三个包相互独立，可以只装其中一部分。
+
+- **[dsh-web-updater](https://github.com/ShawThua/dsh-web-updater)**（本插件）— 在网页端界面里检查、下载、校验并安装 DSH nightly 更新，装完后重启宿主（Windows）。
+- [dsh-draft-persistence](https://github.com/ShawThua/dsh-draft-persistence) — 把未发送的输入框草稿按会话存到宿主，刷新、切会话、重启宿主后都能恢复。
+- [dsh-reconnect-guard](https://github.com/ShawThua/dsh-reconnect-guard) — 宿主重启后页面因旧 token 回 401 变黑时，把标签页送到已配置的 portal 换一份新 token。
+
+三个插件在一次宿主重启前后怎么配合：[方案总览](https://github.com/ShawThua/dsh-web-updater/blob/main/docs/SETUP.zh-CN.md) · [English](https://github.com/ShawThua/dsh-web-updater/blob/main/docs/SETUP.md)
+
 ## 这套用法的来由
 
 一台常开的机器跑着**唯一**的宿主。桌面 App 是刻意关掉的：它自己也是一个宿主，

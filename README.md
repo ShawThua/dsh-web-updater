@@ -11,6 +11,18 @@ If your DSH is a headless, always-on web Host — `dsh web --profile web`, one
 process, the Desktop app never started — this is the `dsh update` you do not
 have.
 
+## The single-Host web setup
+
+This plugin is one of three written for the same setup — one always-on DSH web
+Host (`dsh web --profile web`) used from a PC browser and a phone. They are
+independent packages; install any subset.
+
+- **[dsh-web-updater](https://github.com/ShawThua/dsh-web-updater)** (this one) — check, download, verify, and install DSH nightly updates from the web GUI, then restart the Host (Windows).
+- [dsh-draft-persistence](https://github.com/ShawThua/dsh-draft-persistence) — keep unsent composer drafts per Session on the Host so they survive a reload, a Session switch, or a Host restart.
+- [dsh-reconnect-guard](https://github.com/ShawThua/dsh-reconnect-guard) — after a Host restart, send a tab whose launch token is dead (401) through a configured portal to get a fresh one.
+
+How the three fit together around a Host restart: [the setup overview](https://github.com/ShawThua/dsh-web-updater/blob/main/docs/SETUP.md) · [中文](https://github.com/ShawThua/dsh-web-updater/blob/main/docs/SETUP.zh-CN.md)
+
 ## The setup this comes from
 
 One machine stays on and runs the **only** Host. The Desktop app is deliberately
